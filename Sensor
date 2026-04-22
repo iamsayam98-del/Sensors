@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Sensor Pro</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f0f0f; color: #e0e0e0; padding: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        .card { background: #1a1a1a; padding: 15px; border-radius: 12px; border: 1px solid #333; position: relative; overflow: hidden; }
+        .card::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 4px; background: #007bff; }
+        h2 { margin: 0 0 10px 0; font-size: 1rem; color: #007bff; text-transform: uppercase; letter-spacing: 1px; }
+        .data { font-family: 'Courier New', Courier, monospace; font-size: 1.2rem; color: #00ff41; }
+        .visualizer { height: 4px; background: #333; margin-top: 10px; border-radius: 2px; }
+        .bar { height: 100%; background: #00ff41; width: 0%; transition: width 0.1s; }
+        .btn-start { background: #007bff; color: white; border: none; padding: 15px; width: 100%; border-radius: 8px; font-weight: bold; margin-bottom: 20px; font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+    <h1>Hardware Dashboard</h1>
+    <button class="btn-start" id="startBtn">ACTIVATE SENSORS</button>
+
+    <div class="grid">
+        <div class="card">
+            <h2>Accelerometer (G-Force)</h2>
+            <div id="accelData" class="data">X: 0.00 | Y: 0.00 | Z: 0.00</div>
+            <div class="visualizer"><div id="accelBar" class="bar"></div></div>
+        </div>
+
+        <div class="card">
+            <h2>Magnetometer (Magnetic Field)</h2>
+            <div id="magData" class="data">0.00 μT</div>
+            <div class="visualizer"><div id="magBar" class="bar"></div></div>
+        </div>
+
+        <div class="card">
+            <h2>Ambient Light</h2>
+            <div id="lightData" class="data">Waiting for sensor...</div>
+            <div class="visualizer"><div id="lightBar" class="bar"></div></div>
+        </div>
+
+        <div class="card">
+            <h2>Barometer (Pressure)</h2>
+            <div id="pressData" class="data">Not supported on this browser</div>
+        </div>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('startBtn');
+
+        startBtn.addEventListener('click', async () => {
+            startBtn.textContent = "SENSORS ACTIVE";
+            startBtn.style.background = "#28a745";
+
+            // 1. Accelerometer (Motion)
+            if ('Accelerometer' in window) {
+                const acc = new Accelerometer({frequency: 60});
+                acc.addEventListener('reading', () => {
+                    document.getElementById('accelData').innerHTML = `X: ${acc.x.toFixed(2)} | Y: ${acc.y.toFixed(2)} | Z: ${acc.z.toFixed(2)}`;
+                    let totalMotion = Math.abs(acc.x) + Math.abs(acc.y);
+                    document.getElementById('accelBar').style.width = Math.min(totalMotion * 10, 100) + "%";
+                });
+                acc.start();
+            }
+
+            // 2. Magnetometer (Compass/Magnets)
+            if ('Magnetometer' in window) {
+                const mag = new Magnetometer({frequency: 10});
+                mag.addEventListener('reading', () => {
+                    document.getElementById('magData').innerHTML = `${Math.hypot(mag.x, mag.y, mag.z).toFixed(2)} μT`;
+                    document.getElementById('magBar').style.width = Math.min(mag.x, 100) + "%";
+                });
+                mag.start();
+            }
+
+            // 3. Ambient Light Sensor
+            if ('AmbientLightSensor' in window) {
+                const light = new AmbientLightSensor();
+                light.addEventListener('reading', () => {
+                    document.getElementById('lightData').innerHTML = `${light.illuminance} lux`;
+                    document.getElementById('lightBar').style.width = Math.min(light.illuminance / 10, 100) + "%";
+                });
+                light.start();
+            }
+        });
+    </script>
+</body>
+</html>
